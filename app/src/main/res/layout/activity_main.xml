@@ -12,74 +12,168 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Fake Notification Generator"
+            android:text="Shopify Notification Generator"
             android:textSize="20sp"
             android:textStyle="bold"
-            android:layout_marginBottom="16dp"/>
+            android:layout_marginBottom="16dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Nama Aplikasi (header)"/>
+            android:text="Nama aplikasi di header notifikasi" />
 
         <EditText
             android:id="@+id/etAppName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Contoh: WhatsApp"
-            android:layout_marginBottom="12dp"/>
+            android:text="Shopify"
+            android:inputType="textCapSentences"
+            android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Judul Notifikasi"/>
+            android:text="Judul notifikasi" />
 
         <EditText
             android:id="@+id/etTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Contoh: Pesan Baru"
-            android:layout_marginBottom="12dp"/>
+            android:text="Shopify"
+            android:inputType="textCapSentences"
+            android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Isi Notifikasi"/>
+            android:text="Nama toko (contoh: EvA Co)" />
 
         <EditText
-            android:id="@+id/etBody"
+            android:id="@+id/etStoreName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Contoh: Halo, apa kabar?"
-            android:minLines="3"
-            android:gravity="top"
-            android:layout_marginBottom="12dp"/>
+            android:text="EvA Co"
+            android:inputType="textCapSentences"
+            android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Icon Aplikasi (opsional)"/>
+            android:text="Jumlah item" />
+
+        <EditText
+            android:id="@+id/etItemCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2"
+            android:inputType="number"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Total harga ($)" />
+
+        <EditText
+            android:id="@+id/etTotal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="70.49"
+            android:inputType="numberDecimal"
+            android:layout_marginBottom="8dp" />
+
+        <CheckBox
+            android:id="@+id/cbRandomTotal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Randomize total harga" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            android:id="@+id/randomRangeLayout">
+
+            <EditText
+                android:id="@+id/etMinTotal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Minimum ($)"
+                android:inputType="numberDecimal" />
+
+            <EditText
+                android:id="@+id/etMaxTotal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:hint="Maksimum ($)"
+                android:inputType="numberDecimal" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Jumlah notifikasi"
+            android:layout_marginTop="8dp" />
+
+        <EditText
+            android:id="@+id/etNotificationCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1"
+            android:inputType="number"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Jeda antar-notifikasi (detik)" />
+
+        <EditText
+            android:id="@+id/etDelaySeconds"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1"
+            android:inputType="numberDecimal"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Icon notifikasi (opsional)" />
 
         <Button
             android:id="@+id/btnPickIcon"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Pilih Icon dari Galeri"
-            android:layout_marginBottom="8dp"/>
+            android:layout_marginBottom="8dp" />
 
         <ImageView
             android:id="@+id/imgPreview"
             android:layout_width="80dp"
             android:layout_height="80dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="16dp"/>
+            android:layout_marginBottom="16dp"
+            android:contentDescription="Preview icon notifikasi" />
 
         <Button
             android:id="@+id/btnSend"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Kirim Notifikasi"
+            android:text="Kirim Notifikasi Shopify"
             android:backgroundTint="#6200EE"
-            android:textColor="#FFFFFF"/>
+            android:textColor="#FFFFFF" />
+
+        <Button
+            android:id="@+id/btnStop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Hentikan Pengiriman"
+            android:enabled="false"
+            android:layout_marginTop="8dp" />
     </LinearLayout>
 </ScrollView>
