@@ -12,21 +12,28 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Shopify Notification Generator"
+            android:text="Bank Notification Demo"
             android:textSize="20sp"
             android:textStyle="bold"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Hanya untuk simulasi/testing. Semua notifikasi akan diberi label [DEMO]."
+            android:textColor="#B00020"
             android:layout_marginBottom="16dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Nama aplikasi di header notifikasi" />
+            android:text="Nama aplikasi di header" />
 
         <EditText
             android:id="@+id/etAppName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Shopify"
+            android:text="Bank Notification Demo"
             android:inputType="textCapSentences"
             android:layout_marginBottom="12dp" />
 
@@ -39,77 +46,51 @@
             android:id="@+id/etTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Shopify"
+            android:text="[DEMO] Transfer Masuk"
             android:inputType="textCapSentences"
             android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Nama toko (contoh: EvA Co)" />
+            android:text="Nominal simulasi (Rp)" />
 
         <EditText
-            android:id="@+id/etStoreName"
+            android:id="@+id/etAmount"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="EvA Co"
-            android:inputType="textCapSentences"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Jumlah item" />
-
-        <EditText
-            android:id="@+id/etItemCount"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="2"
-            android:inputType="number"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Total harga ($)" />
-
-        <EditText
-            android:id="@+id/etTotal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="70.49"
+            android:text="2000000.00"
             android:inputType="numberDecimal"
             android:layout_marginBottom="8dp" />
 
         <CheckBox
-            android:id="@+id/cbRandomTotal"
+            android:id="@+id/cbRandomAmount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Randomize total harga" />
+            android:text="Randomize nominal" />
 
         <LinearLayout
+            android:id="@+id/randomRangeLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:visibility="gone"
-            android:id="@+id/randomRangeLayout">
+            android:visibility="gone">
 
             <EditText
-                android:id="@+id/etMinTotal"
+                android:id="@+id/etMinAmount"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="Minimum ($)"
+                android:hint="Minimum (Rp)"
                 android:inputType="numberDecimal" />
 
             <EditText
-                android:id="@+id/etMaxTotal"
+                android:id="@+id/etMaxAmount"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
-                android:hint="Maksimum ($)"
+                android:hint="Maksimum (Rp)"
                 android:inputType="numberDecimal" />
         </LinearLayout>
 
@@ -117,7 +98,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Jumlah notifikasi"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="12dp" />
 
         <EditText
             android:id="@+id/etNotificationCount"
@@ -143,13 +124,13 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Icon notifikasi (opsional)" />
+            android:text="Ikon notifikasi (opsional)" />
 
         <Button
             android:id="@+id/btnPickIcon"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Pilih Icon dari Galeri"
+            android:text="Pilih Ikon dari Galeri"
             android:layout_marginBottom="8dp" />
 
         <ImageView
@@ -158,13 +139,13 @@
             android:layout_height="80dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
-            android:contentDescription="Preview icon notifikasi" />
+            android:contentDescription="Preview ikon notifikasi" />
 
         <Button
             android:id="@+id/btnSend"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Kirim Notifikasi Shopify"
+            android:text="Kirim Notifikasi DEMO"
             android:backgroundTint="#6200EE"
             android:textColor="#FFFFFF" />
 

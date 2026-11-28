@@ -32,15 +32,13 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var pendingSend: Runnable? = null
 
-    private data class ShopifyRequest(
+    private data class DemoRequest(
         val appName: String,
         val title: String,
-        val storeName: String,
-        val itemCount: Int,
-        val fixedTotal: Double,
-        val randomTotal: Boolean,
-        val minTotal: Double,
-        val maxTotal: Double,
+        val fixedAmount: Double,
+        val randomAmount: Boolean,
+        val minAmount: Double,
+        val maxAmount: Double,
         val count: Int,
         val delayMillis: Long
     )
@@ -49,14 +47,12 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val etTitle = findViewById<EditText>(R.id.etTitle)
         val etAppName = findViewById<EditText>(R.id.etAppName)
-        val etStoreName = findViewById<EditText>(R.id.etStoreName)
-        val etItemCount = findViewById<EditText>(R.id.etItemCount)
-        val etTotal = findViewById<EditText>(R.id.etTotal)
-        val cbRandomTotal = findViewById<CheckBox>(R.id.cbRandomTotal)
-        val etMinTotal = findViewById<EditText>(R.id.etMinTotal)
-        val etMaxTotal = findViewById<EditText>(R.id.etMaxTotal)
+        val etTitle = findViewById<EditText>(R.id.etTitle)
+        val etAmount = findViewById<EditText>(R.id.etAmount)
+        val cbRandomAmount = findViewById<CheckBox>(R.id.cbRandomAmount)
+        val etMinAmount = findViewById<EditText>(R.id.etMinAmount)
+        val etMaxAmount = findViewById<EditText>(R.id.etMaxAmount)
         val etNotificationCount = findViewById<EditText>(R.id.etNotificationCount)
         val etDelaySeconds = findViewById<EditText>(R.id.etDelaySeconds)
         val btnPickIcon = findViewById<Button>(R.id.btnPickIcon)
@@ -67,7 +63,7 @@ class MainActivity : AppCompatActivity() {
 
         requestNotifPermission()
 
-        cbRandomTotal.setOnCheckedChangeListener { _, checked ->
+        cbRandomAmount.setOnCheckedChangeListener { _, checked ->
             randomRangeLayout.visibility = if (checked) View.VISIBLE else View.GONE
         }
 
@@ -82,16 +78,13 @@ class MainActivity : AppCompatActivity() {
             val request = parseRequest(
                 appName = etAppName.text.toString(),
                 title = etTitle.text.toString(),
-                storeName = etStoreName.text.toString(),
-                itemText = etItemCount.text.toString(),
-                totalText = etTotal.text.toString(),
-                randomTotal = cbRandomTotal.isChecked,
-                minText = etMinTotal.text.toString(),
-                maxText = etMaxTotal.text.toString(),
+                amountText = etAmount.text.toString(),
+                randomAmount = cbRandomAmount.isChecked,
+                minText = etMinAmount.text.toString(),
+                maxText = etMaxAmount.text.toString(),
                 countText = etNotificationCount.text.toString(),
                 delayText = etDelaySeconds.text.toString()
             ) ?: return@setOnClickListener
-
             startNotificationQueue(request)
         }
 
@@ -104,26 +97,19 @@ class MainActivity : AppCompatActivity() {
     private fun parseRequest(
         appName: String,
         title: String,
-        storeName: String,
-        itemText: String,
-        totalText: String,
-        randomTotal: Boolean,
+        amountText: String,
+        randomAmount: Boolean,
         minText: String,
         maxText: String,
         countText: String,
         delayText: String
-    ): ShopifyRequest? {
-        val itemCount = itemText.toIntOrNull()
-        val fixedTotal = totalText.toDoubleOrNull()
+    ): DemoRequest? {
+        val fixedAmount = amountText.toDoubleOrNull()
         val count = countText.toIntOrNull()
         val delaySeconds = delayText.toDoubleOrNull()
 
-        if (itemCount == null || itemCount < 1) {
-            showInputError("Jumlah item harus berupa angka minimal 1")
-            return null
-        }
-        if (fixedTotal == null || fixedTotal < 0) {
-            showInputError("Total harga harus berupa angka nol atau lebih")
+        if (fixedAmount == null || fixedAmount < 0) {
+            showInputError("Nominal harus berupa angka nol atau lebih")
             return null
         }
         if (count == null || count < 1) {
@@ -135,52 +121,44 @@ class MainActivity : AppCompatActivity() {
             return null
         }
 
-        var minTotal = fixedTotal
-        var maxTotal = fixedTotal
-        if (randomTotal) {
-            minTotal = minText.toDoubleOrNull() ?: Double.NaN
-            maxTotal = maxText.toDoubleOrNull() ?: Double.NaN
-            if (!minTotal.isFinite() || !maxTotal.isFinite() || minTotal < 0 || maxTotal < minTotal) {
-                showInputError("Rentang total tidak valid. Pastikan minimum dan maksimum benar")
+        var minAmount = fixedAmount
+        var maxAmount = fixedAmount
+        if (randomAmount) {
+            minAmount = minText.toDoubleOrNull() ?: Double.NaN
+            maxAmount = maxText.toDoubleOrNull() ?: Double.NaN
+            if (!minAmount.isFinite() || !maxAmount.isFinite() || minAmount < 0 || maxAmount < minAmount) {
+                showInputError("Rentang nominal tidak valid")
                 return null
             }
         }
 
-        return ShopifyRequest(
-            appName = appName.trim().ifEmpty { "Shopify" },
-            title = title.trim().ifEmpty { "Shopify" },
-            storeName = storeName.trim().ifEmpty { "EvA Co" },
-            itemCount = itemCount,
-            fixedTotal = fixedTotal,
-            randomTotal = randomTotal,
-            minTotal = minTotal,
-            maxTotal = maxTotal,
+        return DemoRequest(
+            appName = "${appName.trim().ifEmpty { "Bank Notification Demo" }} [DEMO]",
+            title = "[DEMO] ${title.trim().removePrefix("[DEMO] ").ifEmpty { "Transfer Masuk" }}",
+            fixedAmount = fixedAmount,
+            randomAmount = randomAmount,
+            minAmount = minAmount,
+            maxAmount = maxAmount,
             count = count,
             delayMillis = (delaySeconds * 1000).toLong()
         )
     }
 
-    private fun startNotificationQueue(request: ShopifyRequest) {
+    private fun startNotificationQueue(request: DemoRequest) {
         stopNotificationQueue()
         btnSend.isEnabled = false
         btnStop.isEnabled = true
         sendNextNotification(request, 0)
     }
 
-    private fun sendNextNotification(request: ShopifyRequest, index: Int) {
-        val total = if (request.randomTotal && request.maxTotal > request.minTotal) {
-            request.minTotal + Random.nextDouble() * (request.maxTotal - request.minTotal)
+    private fun sendNextNotification(request: DemoRequest, index: Int) {
+        val amount = if (request.randomAmount && request.maxAmount > request.minAmount) {
+            request.minAmount + Random.nextDouble() * (request.maxAmount - request.minAmount)
         } else {
-            request.fixedTotal
+            request.fixedAmount
         }
 
-        sendShopifyNotification(
-            appName = request.appName,
-            title = request.title,
-            storeName = request.storeName,
-            itemCount = request.itemCount,
-            total = total
-        )
+        sendDemoNotification(request.appName, request.title, amount)
 
         if (index + 1 < request.count) {
             pendingSend = Runnable { sendNextNotification(request, index + 1) }
@@ -189,43 +167,31 @@ class MainActivity : AppCompatActivity() {
             pendingSend = null
             btnSend.isEnabled = true
             btnStop.isEnabled = false
-            Toast.makeText(this, "${request.count} notifikasi terkirim", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "${request.count} notifikasi DEMO terkirim", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun stopNotificationQueue() {
         pendingSend?.let { handler.removeCallbacks(it) }
         pendingSend = null
-        btnSend.isEnabled = true
-        btnStop.isEnabled = false
+        if (::btnSend.isInitialized) btnSend.isEnabled = true
+        if (::btnStop.isInitialized) btnStop.isEnabled = false
     }
 
-    private fun sendShopifyNotification(
-        appName: String,
-        title: String,
-        storeName: String,
-        itemCount: Int,
-        total: Double
-    ) {
-        val channelId = "shopify_channel_${appName.lowercase(Locale.US).replace("[^a-z0-9]+".toRegex(), "_")}"
-        val body = String.format(
-            Locale.US,
-            "%s has a new order for %d items totaling $%.2f from Online Store.",
-            storeName,
-            itemCount,
-            total
-        )
+    private fun sendDemoNotification(appName: String, title: String, amount: Double) {
+        val channelId = "demo_transfer_channel"
+        val amountText = String.format(Locale.US, "Rp %,.2f", amount)
+        val body = "[DEMO] Simulasi dana masuk melalui layanan transfer sebesar $amountText"
         val notifId = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, appName, NotificationManager.IMPORTANCE_HIGH)
+            val channel = NotificationChannel(channelId, "Bank Notification Demo", NotificationManager.IMPORTANCE_HIGH)
             manager.createNotificationChannel(channel)
         }
 
-        val smallIcon = loadSelectedIcon()
         val builder = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(smallIcon)
+            .setSmallIcon(loadSelectedIcon())
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -244,9 +210,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val inputStream = contentResolver.openInputStream(selectedIconUri!!)
                 val rawBitmap = BitmapFactory.decodeStream(inputStream)
-                if (rawBitmap != null) {
-                    return IconCompat.createWithBitmap(rawBitmap)
-                }
+                if (rawBitmap != null) return IconCompat.createWithBitmap(rawBitmap)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -259,11 +223,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestNotifPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
     }
 
@@ -273,8 +235,7 @@ class MainActivity : AppCompatActivity() {
             selectedIconUri = data.data
             try {
                 val inputStream: InputStream = contentResolver.openInputStream(selectedIconUri!!)!!
-                val bitmap = BitmapFactory.decodeStream(inputStream)
-                imgPreview.setImageBitmap(bitmap)
+                imgPreview.setImageBitmap(BitmapFactory.decodeStream(inputStream))
             } catch (e: Exception) {
                 e.printStackTrace()
             }
