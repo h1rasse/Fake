@@ -90,13 +90,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         var smallIcon: IconCompat = IconCompat.createWithResource(this, android.R.drawable.ic_dialog_info)
+        var largeIcon: Bitmap? = null
 
         if (selectedIconUri != null) {
             try {
                 val inputStream = contentResolver.openInputStream(selectedIconUri!!)
                 val rawBitmap = BitmapFactory.decodeStream(inputStream)
-                val monochrome = makeMonochromeIcon(rawBitmap, 96)
-                smallIcon = IconCompat.createWithBitmap(monochrome)
+                if (rawBitmap != null) {
+                    largeIcon = rawBitmap
+                    smallIcon = IconCompat.createWithBitmap(makeNotificationIcon(rawBitmap, 96))
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -108,6 +111,8 @@ class MainActivity : AppCompatActivity() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setSubText(appName)
+
+        largeIcon?.let { builder.setLargeIcon(it) }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             builder.setSmallIcon(smallIcon)
@@ -122,23 +127,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun makeMonochromeIcon(source: Bitmap, targetSize: Int): Bitmap {
+    private fun makeNotificationIcon(source: Bitmap, targetSize: Int): Bitmap {
         val output = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(output)
+        val scaled = Bitmap.createScaledBitmap(source, targetSize, targetSize, true)
+        val pixels = IntArray(targetSize * targetSize)
+        scaled.getPixels(pixels, 0, targetSize, 0, 0, targetSize, targetSize)
 
-        val srcRect = Rect(0, 0, source.width, source.height)
-        val dstRect = Rect(0, 0, targetSize, targetSize)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            isFilterBitmap = true
+        for (index in pixels.indices) {
+            val pixel = pixels[index]
+            val sourceAlpha = Color.alpha(pixel)
+            val luminance = (0.299f * Color.red(pixel) +
+                    0.587f * Color.green(pixel) +
+                    0.114f * Color.blue(pixel)).toInt()
+            val silhouetteAlpha = if (sourceAlpha == 255) {
+                (255 - luminance).coerceIn(0, 255)
+            } else {
+                sourceAlpha
+            }
+            pixels[index] = Color.argb(silhouetteAlpha, 255, 255, 255)
         }
-
-        canvas.drawBitmap(source, srcRect, dstRect, paint)
-
-        val monoPaint = Paint()
-        monoPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        monoPaint.color = Color.WHITE
-        canvas.drawRect(dstRect, monoPaint)
-
+        output.setPixels(pixels, 0, targetSize, 0, 0, targetSize, targetSize)
+        if (scaled !== source) scaled.recycle()
         return output
     }
 }
