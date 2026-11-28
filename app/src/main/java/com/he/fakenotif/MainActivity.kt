@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private data class DemoRequest(
         val appName: String,
         val title: String,
+        val customMessage: String?,
         val fixedAmount: Double,
         val randomAmount: Boolean,
         val minAmount: Double,
@@ -49,6 +50,8 @@ class MainActivity : AppCompatActivity() {
 
         val etAppName = findViewById<EditText>(R.id.etAppName)
         val etTitle = findViewById<EditText>(R.id.etTitle)
+        val rgMessageMode = findViewById<RadioGroup>(R.id.rgMessageMode)
+        val etCustomMessage = findViewById<EditText>(R.id.etCustomMessage)
         val etAmount = findViewById<EditText>(R.id.etAmount)
         val cbRandomAmount = findViewById<CheckBox>(R.id.cbRandomAmount)
         val etMinAmount = findViewById<EditText>(R.id.etMinAmount)
@@ -63,6 +66,10 @@ class MainActivity : AppCompatActivity() {
 
         requestNotifPermission()
 
+        rgMessageMode.setOnCheckedChangeListener { _, checkedId ->
+            etCustomMessage.visibility = if (checkedId == R.id.rbCustomMessage) View.VISIBLE else View.GONE
+        }
+
         cbRandomAmount.setOnCheckedChangeListener { _, checked ->
             randomRangeLayout.visibility = if (checked) View.VISIBLE else View.GONE
         }
@@ -75,9 +82,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnSend.setOnClickListener {
+            val customMessage = if (rgMessageMode.checkedRadioButtonId == R.id.rbCustomMessage) {
+                etCustomMessage.text.toString()
+            } else {
+                null
+            }
             val request = parseRequest(
                 appName = etAppName.text.toString(),
                 title = etTitle.text.toString(),
+                customMessage = customMessage,
                 amountText = etAmount.text.toString(),
                 randomAmount = cbRandomAmount.isChecked,
                 minText = etMinAmount.text.toString(),
@@ -97,6 +110,7 @@ class MainActivity : AppCompatActivity() {
     private fun parseRequest(
         appName: String,
         title: String,
+        customMessage: String?,
         amountText: String,
         randomAmount: Boolean,
         minText: String,
@@ -108,6 +122,10 @@ class MainActivity : AppCompatActivity() {
         val count = countText.toIntOrNull()
         val delaySeconds = delayText.toDoubleOrNull()
 
+        if (customMessage != null && customMessage.trim().isEmpty()) {
+            showInputError("Pesan custom demo tidak boleh kosong")
+            return null
+        }
         if (fixedAmount == null || fixedAmount < 0) {
             showInputError("Nominal harus berupa angka nol atau lebih")
             return null
@@ -135,6 +153,7 @@ class MainActivity : AppCompatActivity() {
         return DemoRequest(
             appName = "${appName.trim().ifEmpty { "Bank Notification Demo" }} [DEMO]",
             title = "[DEMO] ${title.trim().removePrefix("[DEMO] ").ifEmpty { "Transfer Masuk" }}",
+            customMessage = customMessage?.trim(),
             fixedAmount = fixedAmount,
             randomAmount = randomAmount,
             minAmount = minAmount,
@@ -158,7 +177,7 @@ class MainActivity : AppCompatActivity() {
             request.fixedAmount
         }
 
-        sendDemoNotification(request.appName, request.title, amount)
+        sendDemoNotification(request.appName, request.title, request.customMessage, amount)
 
         if (index + 1 < request.count) {
             pendingSend = Runnable { sendNextNotification(request, index + 1) }
@@ -178,10 +197,19 @@ class MainActivity : AppCompatActivity() {
         if (::btnStop.isInitialized) btnStop.isEnabled = false
     }
 
-    private fun sendDemoNotification(appName: String, title: String, amount: Double) {
+    private fun sendDemoNotification(
+        appName: String,
+        title: String,
+        customMessage: String?,
+        amount: Double
+    ) {
         val channelId = "demo_transfer_channel"
         val amountText = String.format(Locale.US, "Rp %,.2f", amount)
-        val body = "[DEMO] Simulasi dana masuk melalui layanan transfer sebesar $amountText"
+        val body = if (customMessage != null) {
+            "[DEMO] ${customMessage.removePrefix("[DEMO] ")}"
+        } else {
+            "[DEMO] Simulasi dana masuk melalui layanan transfer sebesar $amountText"
+        }
         val notifId = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 

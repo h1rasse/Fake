@@ -53,6 +53,42 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="Mode isi pesan" />
+
+        <RadioGroup
+            android:id="@+id/rgMessageMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="8dp">
+
+            <RadioButton
+                android:id="@+id/rbTemplateMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Template transfer demo"
+                android:checked="true" />
+
+            <RadioButton
+                android:id="@+id/rbCustomMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pesan custom demo" />
+        </RadioGroup>
+
+        <EditText
+            android:id="@+id/etCustomMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Tulis pesan custom untuk simulasi"
+            android:minLines="3"
+            android:gravity="top"
+            android:visibility="gone"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:text="Nominal simulasi (Rp)" />
 
         <EditText
