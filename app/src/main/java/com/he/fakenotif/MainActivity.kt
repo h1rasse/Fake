@@ -4,14 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -90,15 +83,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         var smallIcon: IconCompat = IconCompat.createWithResource(this, android.R.drawable.ic_dialog_info)
-        var largeIcon: Bitmap? = null
 
         if (selectedIconUri != null) {
             try {
                 val inputStream = contentResolver.openInputStream(selectedIconUri!!)
                 val rawBitmap = BitmapFactory.decodeStream(inputStream)
                 if (rawBitmap != null) {
-                    largeIcon = rawBitmap
-                    smallIcon = IconCompat.createWithBitmap(makeNotificationIcon(rawBitmap, 96))
+                    // Use the selected image directly as the notification icon on the left.
+                    smallIcon = IconCompat.createWithBitmap(rawBitmap)
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -111,14 +103,7 @@ class MainActivity : AppCompatActivity() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setSubText(appName)
-
-        largeIcon?.let { builder.setLargeIcon(it) }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            builder.setSmallIcon(smallIcon)
-        } else {
-            builder.setSmallIcon(android.R.drawable.ic_dialog_info)
-        }
+            .setSmallIcon(smallIcon)
 
         if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < 33) {
@@ -127,27 +112,4 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun makeNotificationIcon(source: Bitmap, targetSize: Int): Bitmap {
-        val output = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
-        val scaled = Bitmap.createScaledBitmap(source, targetSize, targetSize, true)
-        val pixels = IntArray(targetSize * targetSize)
-        scaled.getPixels(pixels, 0, targetSize, 0, 0, targetSize, targetSize)
-
-        for (index in pixels.indices) {
-            val pixel = pixels[index]
-            val sourceAlpha = Color.alpha(pixel)
-            val luminance = (0.299f * Color.red(pixel) +
-                    0.587f * Color.green(pixel) +
-                    0.114f * Color.blue(pixel)).toInt()
-            val silhouetteAlpha = if (sourceAlpha == 255) {
-                (255 - luminance).coerceIn(0, 255)
-            } else {
-                sourceAlpha
-            }
-            pixels[index] = Color.argb(silhouetteAlpha, 255, 255, 255)
-        }
-        output.setPixels(pixels, 0, targetSize, 0, 0, targetSize, targetSize)
-        if (scaled !== source) scaled.recycle()
-        return output
-    }
 }
