@@ -6,8 +6,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -17,6 +21,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import java.io.InputStream
 
 class MainActivity : AppCompatActivity() {
@@ -84,32 +89,56 @@ class MainActivity : AppCompatActivity() {
             manager.createNotificationChannel(channel)
         }
 
-        val smallIcon = android.R.drawable.ic_dialog_info
-        val builder = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(smallIcon)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
+        var smallIcon: IconCompat = IconCompat.createWithResource(this, android.R.drawable.ic_dialog_info)
 
-        // custom large icon
         if (selectedIconUri != null) {
             try {
                 val inputStream = contentResolver.openInputStream(selectedIconUri!!)
-                val bitmap = BitmapFactory.decodeStream(inputStream)
-                builder.setLargeIcon(bitmap)
+                val rawBitmap = BitmapFactory.decodeStream(inputStream)
+                val monochrome = makeMonochromeIcon(rawBitmap, 96)
+                smallIcon = IconCompat.createWithBitmap(monochrome)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
 
-        // set app name on notification header (works on android 7+)
-        builder.setSubText(appName)
+        val builder = NotificationCompat.Builder(this, channelId)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setSubText(appName)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            builder.setSmallIcon(smallIcon)
+        } else {
+            builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+        }
 
         if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < 33) {
             NotificationManagerCompat.from(this).notify(notifId, builder.build())
             Toast.makeText(this, "Notifikasi terkirim", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun makeMonochromeIcon(source: Bitmap, targetSize: Int): Bitmap {
+        val output = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+
+        val srcRect = Rect(0, 0, source.width, source.height)
+        val dstRect = Rect(0, 0, targetSize, targetSize)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            isFilterBitmap = true
+        }
+
+        canvas.drawBitmap(source, srcRect, dstRect, paint)
+
+        val monoPaint = Paint()
+        monoPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        monoPaint.color = Color.WHITE
+        canvas.drawRect(dstRect, monoPaint)
+
+        return output
     }
 }
