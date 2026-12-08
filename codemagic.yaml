@@ -12,6 +12,7 @@ workflows:
         script: |
           set -euo pipefail
           rm -rf "$CM_BUILD_DIR/build" "$CM_BUILD_DIR/FakeNotif-unsigned.ipa"
+          mkdir -p "$CM_BUILD_DIR/build"
           xcodebuild archive \
             -project "$CM_BUILD_DIR/ios/FakeNotif.xcodeproj" \
             -scheme FakeNotif \
