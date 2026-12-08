@@ -1,0 +1,52 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.0.app || true
+
+      - name: Validate project
+        run: |
+          xcodebuild -project ios/FakeNotif.xcodeproj \
+            -scheme FakeNotif \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: Build unsigned device archive
+        run: |
+          xcodebuild archive \
+            -project ios/FakeNotif.xcodeproj \
+            -scheme FakeNotif \
+            -sdk iphoneos \
+            -configuration Release \
+            -archivePath "$RUNNER_TEMP/FakeNotif.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          mkdir -p "$RUNNER_TEMP/unsigned/Payload"
+          cp -R "$RUNNER_TEMP/FakeNotif.xcarchive/Products/Applications/FakeNotif.app" "$RUNNER_TEMP/unsigned/Payload/"
+          (cd "$RUNNER_TEMP/unsigned" && zip -qr "$GITHUB_WORKSPACE/FakeNotif-unsigned.ipa" Payload)
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FakeNotif-unsigned-ipa
+          path: FakeNotif-unsigned.ipa
+
+      # For installable IPA, configure an Apple certificate/profile and replace this
+      # step with the organization's signing/export process. Unsigned IPA cannot be
+      # installed on a physical iPhone.
