@@ -11,7 +11,7 @@ workflows:
       - name: Build unsigned iOS archive
         script: |
           set -euo pipefail
-          rm -rf "$CM_BUILD_DIR/build" "$CM_BUILD_DIR/FakeNotif-unsigned.ipa"
+          rm -rf "$CM_BUILD_DIR/build" "$CM_BUILD_DIR/FakeNotif-unsigned.ipa" "$CM_BUILD_DIR/FakeNotif-unsigned.zip"
           mkdir -p "$CM_BUILD_DIR/build"
           xcodebuild archive \
             -project "$CM_BUILD_DIR/ios/FakeNotif.xcodeproj" \
@@ -28,7 +28,9 @@ workflows:
             "$CM_BUILD_DIR/build/unsigned/Payload/FakeNotif.app"
           (cd "$CM_BUILD_DIR/build/unsigned" && zip -qr "$CM_BUILD_DIR/FakeNotif-unsigned.ipa" Payload)
           test -s "$CM_BUILD_DIR/FakeNotif-unsigned.ipa"
+          (cd "$CM_BUILD_DIR" && zip -q "FakeNotif-unsigned.zip" "FakeNotif-unsigned.ipa")
+          test -s "$CM_BUILD_DIR/FakeNotif-unsigned.zip"
     artifacts:
-      - FakeNotif-unsigned.ipa
+      - FakeNotif-unsigned.zip
       - build/xcodebuild-archive.log
       - build/FakeNotif.xcarchive/**
