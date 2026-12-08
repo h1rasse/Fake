@@ -1,0 +1,33 @@
+workflows:
+  ios-unsigned:
+    name: FakeNotif iOS unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Show Xcode version
+        script: xcodebuild -version
+      - name: Build unsigned iOS archive
+        script: |
+          set -euo pipefail
+          rm -rf "$CM_BUILD_DIR/build" "$CM_BUILD_DIR/FakeNotif-unsigned.ipa"
+          xcodebuild archive \
+            -project "$CM_BUILD_DIR/ios/FakeNotif.xcodeproj" \
+            -scheme FakeNotif \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$CM_BUILD_DIR/build/FakeNotif.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            | tee "$CM_BUILD_DIR/build/xcodebuild-archive.log"
+          test -d "$CM_BUILD_DIR/build/FakeNotif.xcarchive/Products/Applications/FakeNotif.app"
+          mkdir -p "$CM_BUILD_DIR/build/unsigned/Payload"
+          cp -R "$CM_BUILD_DIR/build/FakeNotif.xcarchive/Products/Applications/FakeNotif.app" \
+            "$CM_BUILD_DIR/build/unsigned/Payload/FakeNotif.app"
+          (cd "$CM_BUILD_DIR/build/unsigned" && zip -qr "$CM_BUILD_DIR/FakeNotif-unsigned.ipa" Payload)
+          test -s "$CM_BUILD_DIR/FakeNotif-unsigned.ipa"
+    artifacts:
+      - FakeNotif-unsigned.ipa
+      - build/xcodebuild-archive.log
+      - build/FakeNotif.xcarchive/**
