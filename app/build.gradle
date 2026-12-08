@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace 'com.bca.notif'
+    namespace 'com.he.fakenotif'
     compileSdk 34
 
     defaultConfig {
