@@ -3,8 +3,12 @@ name: Build iOS IPA
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'build/**' ]
   pull_request:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -12,8 +16,10 @@ permissions:
 jobs:
   ios:
     # macos-14 resolves to an unsupported arm64 runner in this repository.
-    # macos-13 is the supported Intel runner for this build.
-    runs-on: macos-13
+    # macos-13 is the compatible Intel default. Set repository variable
+    # IOS_RUNNER to override it with an available macOS or self-hosted runner.
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-13' }}
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
