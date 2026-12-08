@@ -35,11 +35,13 @@ workflows:
           mkdir -p "$CM_BUILD_DIR/build/unsigned/Payload"
           cp -R "$APP_PATH" \
             "$CM_BUILD_DIR/build/unsigned/Payload/FakeNotif.app"
-          (cd "$CM_BUILD_DIR/build/unsigned" && zip -qr "$CM_BUILD_DIR/FakeNotif-unsigned.ipa" Payload)
+          (cd "$CM_BUILD_DIR/build/unsigned" && zip -r -X -q "$CM_BUILD_DIR/FakeNotif-unsigned.ipa" Payload)
           test -s "$CM_BUILD_DIR/FakeNotif-unsigned.ipa"
+          unzip -tq "$CM_BUILD_DIR/FakeNotif-unsigned.ipa"
           unzip -l "$CM_BUILD_DIR/FakeNotif-unsigned.ipa" | tee "$CM_BUILD_DIR/build/ipa-contents.txt"
-          (cd "$CM_BUILD_DIR" && zip -q "FakeNotif-unsigned.zip" "FakeNotif-unsigned.ipa")
+          (cd "$CM_BUILD_DIR" && zip -X -q "FakeNotif-unsigned.zip" "FakeNotif-unsigned.ipa")
           test -s "$CM_BUILD_DIR/FakeNotif-unsigned.zip"
+          unzip -tq "$CM_BUILD_DIR/FakeNotif-unsigned.zip"
     artifacts:
       - FakeNotif-unsigned.zip
       - build/xcodebuild-archive.log
