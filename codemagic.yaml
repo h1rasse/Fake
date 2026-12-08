@@ -22,15 +22,30 @@ workflows:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             | tee "$CM_BUILD_DIR/build/xcodebuild-archive.log"
-          test -d "$CM_BUILD_DIR/build/FakeNotif.xcarchive/Products/Applications/FakeNotif.app"
+          APP_PATH="$CM_BUILD_DIR/build/FakeNotif.xcarchive/Products/Applications/FakeNotif.app"
+          EXECUTABLE_PATH="$APP_PATH/FakeNotif"
+          test -d "$APP_PATH"
+          test -x "$EXECUTABLE_PATH"
+          test -s "$EXECUTABLE_PATH"
+          test -s "$APP_PATH/Info.plist"
+          file "$EXECUTABLE_PATH" | tee "$CM_BUILD_DIR/build/app-binary.txt"
+          stat -f 'Executable bytes: %z' "$EXECUTABLE_PATH" | tee "$CM_BUILD_DIR/build/app-size.txt"
+          du -sh "$APP_PATH" | tee "$CM_BUILD_DIR/build/app-bundle-size.txt"
+          lipo -info "$EXECUTABLE_PATH" | tee "$CM_BUILD_DIR/build/app-architectures.txt"
           mkdir -p "$CM_BUILD_DIR/build/unsigned/Payload"
-          cp -R "$CM_BUILD_DIR/build/FakeNotif.xcarchive/Products/Applications/FakeNotif.app" \
+          cp -R "$APP_PATH" \
             "$CM_BUILD_DIR/build/unsigned/Payload/FakeNotif.app"
           (cd "$CM_BUILD_DIR/build/unsigned" && zip -qr "$CM_BUILD_DIR/FakeNotif-unsigned.ipa" Payload)
           test -s "$CM_BUILD_DIR/FakeNotif-unsigned.ipa"
+          unzip -l "$CM_BUILD_DIR/FakeNotif-unsigned.ipa" | tee "$CM_BUILD_DIR/build/ipa-contents.txt"
           (cd "$CM_BUILD_DIR" && zip -q "FakeNotif-unsigned.zip" "FakeNotif-unsigned.ipa")
           test -s "$CM_BUILD_DIR/FakeNotif-unsigned.zip"
     artifacts:
       - FakeNotif-unsigned.zip
       - build/xcodebuild-archive.log
+      - build/app-binary.txt
+      - build/app-size.txt
+      - build/app-bundle-size.txt
+      - build/app-architectures.txt
+      - build/ipa-contents.txt
       - build/FakeNotif.xcarchive/**
