@@ -5,6 +5,8 @@ import UIKit
 
 @main
 struct FakeNotifApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -12,21 +14,37 @@ struct FakeNotifApp: App {
     }
 }
 
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        return true
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound, .badge])
+    }
+}
+
 struct ContentView: View {
-    @State private var appName = "Bank Notification Demo"
-    @State private var title = "[DEMO] Transfer Masuk"
-    @State private var useCustomMessage = false
-    @State private var customMessage = ""
-    @State private var amount = "2000000.00"
-    @State private var randomAmount = false
-    @State private var minAmount = ""
-    @State private var maxAmount = ""
-    @State private var notificationCount = "1"
-    @State private var delaySeconds = "1"
+    @State private var appLabel = "Aplikasi Demo"
+    @State private var notificationTitle = "[DEMO] Notifikasi Simulasi"
+    @State private var message = "Ini adalah notifikasi lokal untuk pengujian."
+    @State private var amount = "2000000"
+    @State private var useAmount = true
+    @State private var count = "1"
+    @State private var delay = "1"
     @State private var selectedPhoto: PhotosPickerItem?
-    @State private var selectedImageData: Data?
-    @State private var isSending = false
-    @State private var alertMessage: String?
+    @State private var selectedImage: UIImage?
+    @State private var statusMessage: String?
+    @State private var showingPermissionAlert = false
 
     private let notificationCenter = UNUserNotificationCenter.current()
 
@@ -34,145 +52,162 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Bank Notification Demo")
-                        .font(.title2.bold())
-                    Text("Hanya untuk simulasi/testing. Semua notifikasi diberi label [DEMO].")
-                        .font(.footnote)
-                        .foregroundStyle(.red)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Local Notification Demo", systemImage: "bell.badge.fill")
+                            .font(.title3.weight(.semibold))
+                        Text("Aplikasi ini hanya membuat notifikasi lokal bertanda [DEMO] untuk pengujian.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
                 }
 
-                Section("Identitas demo") {
-                    TextField("Nama aplikasi di header", text: $appName)
-                    TextField("Judul notifikasi", text: $title)
+                Section("Konten demo") {
+                    TextField("Label aplikasi", text: $appLabel)
+                    TextField("Judul notifikasi", text: $notificationTitle)
+                    TextField("Pesan notifikasi", text: $message, axis: .vertical)
+                        .lineLimit(2...5)
                 }
 
-                Section("Isi pesan") {
-                    Toggle("Gunakan pesan custom demo", isOn: $useCustomMessage)
-                    if useCustomMessage {
-                        TextField("Pesan custom untuk simulasi", text: $customMessage, axis: .vertical)
-                            .lineLimit(3...6)
+                Section("Data opsional") {
+                    Toggle("Tampilkan nominal simulasi", isOn: $useAmount)
+                    if useAmount {
+                        TextField("Nominal", text: $amount)
+                            .keyboardType(.decimalPad)
                     }
                 }
 
-                Section("Nominal simulasi (Rp)") {
-                    TextField("Nominal", text: $amount)
+                Section("Jadwal pengiriman") {
+                    TextField("Jumlah notifikasi", text: $count)
+                        .keyboardType(.numberPad)
+                    TextField("Jeda antar-notifikasi (detik)", text: $delay)
                         .keyboardType(.decimalPad)
-                    Toggle("Randomize nominal", isOn: $randomAmount)
-                    if randomAmount {
-                        TextField("Minimum", text: $minAmount).keyboardType(.decimalPad)
-                        TextField("Maksimum", text: $maxAmount).keyboardType(.decimalPad)
-                    }
-                }
 
-                Section("Pengiriman") {
-                    TextField("Jumlah notifikasi", text: $notificationCount).keyboardType(.numberPad)
-                    TextField("Jeda antar-notifikasi (detik)", text: $delaySeconds).keyboardType(.decimalPad)
                     HStack {
                         PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                            Label("Pilih Ikon dari Galeri", systemImage: "photo")
+                            Label("Pilih gambar", systemImage: "photo")
                         }
                         Spacer()
-                        if let selectedImageData, let image = UIImage(data: selectedImageData) {
-                            Image(uiImage: image)
+                        if let selectedImage {
+                            Image(uiImage: selectedImage)
                                 .resizable()
                                 .scaledToFill()
-                                .frame(width: 44, height: 44)
+                                .frame(width: 42, height: 42)
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
-                    Button("Kirim Notifikasi DEMO") {
-                        sendNotifications()
+                }
+
+                Section {
+                    Button {
+                        requestPermissionAndSchedule()
+                    } label: {
+                        Label("Jadwalkan notifikasi DEMO", systemImage: "bell.and.waves.left.and.right.fill")
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(isSending)
 
-                    Button("Hentikan Pengiriman", role: .destructive) {
-                        stopNotifications()
+                    Button(role: .destructive) {
+                        cancelScheduledNotifications()
+                    } label: {
+                        Label("Batalkan semua jadwal", systemImage: "bell.slash.fill")
+                            .frame(maxWidth: .infinity)
                     }
-                    .disabled(!isSending)
                 }
             }
-            .navigationTitle("FakeNotif")
+            .navigationTitle("FakeNotif Demo")
             .task(id: selectedPhoto) {
-                selectedImageData = try? await selectedPhoto?.loadTransferable(type: Data.self)
+                guard let selectedPhoto else { return }
+                if let data = try? await selectedPhoto.loadTransferable(type: Data.self) {
+                    selectedImage = UIImage(data: data)
+                }
             }
-            .alert("FakeNotif", isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
-                Button("OK") { alertMessage = nil }
+            .alert("FakeNotif Demo", isPresented: Binding(
+                get: { statusMessage != nil },
+                set: { if !$0 { statusMessage = nil } }
+            )) {
+                Button("OK") { statusMessage = nil }
             } message: {
-                Text(alertMessage ?? "")
+                Text(statusMessage ?? "")
             }
         }
     }
 
-    private func sendNotifications() {
-        guard let request = parseRequest() else { return }
-        notificationCenter.requestAuthorization(options: [.alert, .sound]) { granted, error in
+    private func requestPermissionAndSchedule() {
+        notificationCenter.requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             DispatchQueue.main.async {
-                if let error { alertMessage = "Izin notifikasi gagal: \(error.localizedDescription)"; return }
-                guard granted else { alertMessage = "Izin notifikasi ditolak. Aktifkan di Settings untuk testing."; return }
-                isSending = true
-                schedule(request)
+                if let error {
+                    statusMessage = "Izin notifikasi gagal: \(error.localizedDescription)"
+                    return
+                }
+                guard granted else {
+                    showingPermissionAlert = true
+                    statusMessage = "Izin notifikasi ditolak. Aktifkan di Settings untuk pengujian."
+                    return
+                }
+                scheduleNotifications()
             }
         }
     }
 
-    private func parseRequest() -> DemoRequest? {
-        guard let fixed = Double(amount), fixed >= 0 else { return invalid("Nominal harus berupa angka nol atau lebih") }
-        guard let count = Int(notificationCount), count >= 1 else { return invalid("Jumlah notifikasi harus minimal 1") }
-        guard let delay = Double(delaySeconds), delay >= 0 else { return invalid("Jeda harus berupa angka nol atau lebih") }
-        let minValue = randomAmount ? Double(minAmount) : fixed
-        let maxValue = randomAmount ? Double(maxAmount) : fixed
-        guard let minValue, let maxValue, minValue >= 0, maxValue >= minValue else { return invalid("Rentang nominal tidak valid") }
-        if useCustomMessage && customMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return invalid("Pesan custom tidak boleh kosong") }
-        return DemoRequest(appName: appName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Bank Notification" : appName,
-                           title: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "[DEMO] Transfer Masuk" : title,
-                           customMessage: useCustomMessage ? customMessage : nil, fixedAmount: fixed,
-                           randomAmount: randomAmount, minAmount: minValue, maxAmount: maxValue,
-                           count: count, delay: delay)
-    }
-
-    private func invalid(_ message: String) -> DemoRequest? { alertMessage = message; return nil }
-
-    private func schedule(_ request: DemoRequest) {
-        stopNotifications()
-        for index in 0..<request.count {
-            let currentAmount = request.randomAmount ? Double.random(in: request.minAmount...request.maxAmount) : request.fixedAmount
-            let content = UNMutableNotificationContent()
-            content.title = request.title
-            content.subtitle = "[DEMO] \(request.appName)"
-            content.body = request.customMessage ?? "Simulasi dana masuk melalui layanan transfer sebesar \(format(currentAmount))"
-            content.sound = .default
-            let interval = max(1, (index == 0 ? 1 : request.delay) * Double(index + 1))
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-            notificationCenter.add(UNNotificationRequest(identifier: "demo-\(UUID().uuidString)", content: content, trigger: trigger))
+    private func scheduleNotifications() {
+        guard let total = Int(count), (1...20).contains(total) else {
+            statusMessage = "Jumlah notifikasi harus antara 1 sampai 20."
+            return
         }
-        isSending = false
-        alertMessage = "\(request.count) notifikasi DEMO dijadwalkan."
+        guard let interval = Double(delay), interval >= 0 else {
+            statusMessage = "Jeda harus berupa angka nol atau lebih."
+            return
+        }
+        if useAmount && (Double(amount) == nil || Double(amount)! < 0) {
+            statusMessage = "Nominal harus berupa angka nol atau lebih."
+            return
+        }
+        guard !notificationTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            statusMessage = "Judul notifikasi tidak boleh kosong."
+            return
+        }
+        guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            statusMessage = "Pesan notifikasi tidak boleh kosong."
+            return
+        }
+
+        cancelScheduledNotifications(showMessage: false)
+        for index in 0..<total {
+            let content = UNMutableNotificationContent()
+            content.title = notificationTitle.hasPrefix("[DEMO]") ? notificationTitle : "[DEMO] \(notificationTitle)"
+            content.subtitle = "Simulasi lokal — \(appLabel)"
+            content.body = useAmount ? "\(message) Nominal demo: \(formattedAmount())." : message
+            content.sound = .default
+            content.badge = NSNumber(value: index + 1)
+
+            let seconds = max(1, interval * Double(index + 1))
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
+            let request = UNNotificationRequest(
+                identifier: "fake-notif-demo-\(UUID().uuidString)",
+                content: content,
+                trigger: trigger
+            )
+            notificationCenter.add(request)
+        }
+        statusMessage = "\(total) notifikasi DEMO berhasil dijadwalkan."
     }
 
-    private func stopNotifications() {
+    private func cancelScheduledNotifications(showMessage: Bool = true) {
         notificationCenter.removeAllPendingNotificationRequests()
-        isSending = false
+        notificationCenter.removeAllDeliveredNotifications()
+        if showMessage {
+            statusMessage = "Semua notifikasi DEMO dibatalkan."
+        }
     }
 
-    private func format(_ value: Double) -> String {
+    private func formattedAmount() -> String {
+        guard let value = Double(amount) else { return "0" }
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "id_ID")
         formatter.numberStyle = .currency
         formatter.currencySymbol = "Rp"
         formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: value)) ?? "Rp 0,00"
+        return formatter.string(from: NSNumber(value: value)) ?? "Rp 0"
     }
-}
-
-private struct DemoRequest {
-    let appName: String
-    let title: String
-    let customMessage: String?
-    let fixedAmount: Double
-    let randomAmount: Bool
-    let minAmount: Double
-    let maxAmount: Double
-    let count: Int
-    let delay: Double
 }

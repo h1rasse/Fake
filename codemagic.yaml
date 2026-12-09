@@ -8,6 +8,8 @@ workflows:
     scripts:
       - name: Show Xcode version
         script: xcodebuild -version
+      - name: Verify iOS scheme
+        script: xcodebuild -project "$CM_BUILD_DIR/ios/FakeNotif.xcodeproj" -list
       - name: Build unsigned iOS archive
         script: |
           set -euo pipefail
@@ -18,6 +20,7 @@ workflows:
             -scheme FakeNotif \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -archivePath "$CM_BUILD_DIR/build/FakeNotif.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \

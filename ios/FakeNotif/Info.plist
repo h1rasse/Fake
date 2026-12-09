@@ -11,12 +11,32 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>1.0.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>MinimumOSVersion</key>
+    <string>16.0</string>
     <key>UILaunchScreen</key>
     <dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
     <key>NSUserNotificationUsageDescription</key>
-    <string>FakeNotif membutuhkan izin untuk menampilkan notifikasi DEMO untuk testing.</string>
+    <string>FakeNotif Demo membutuhkan izin untuk menampilkan notifikasi lokal untuk pengujian.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>FakeNotif Demo membutuhkan akses foto untuk menampilkan gambar pilihan Anda.</string>
 </dict>
 </plist>
